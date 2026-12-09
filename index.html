@@ -87,6 +87,7 @@
             "Atlas",
             "Autopista",
             "Bethania",
+            "Brisas del golf",
             "Bugaba",
             "Burunga",
             "Capira",
@@ -103,10 +104,10 @@
             "Curundu",
             "Dana",
             "David Central",
-            "David Vía Aeropuerto",
             "Dorada Parck",
             "Eddi",
             "El bosque",
+            "El dorado",
             "El coco",
             "El Roble",
             "Espave",
@@ -123,6 +124,7 @@
             "La mitra",
             "La riviera",
             "Las américas",
+            "Las cumbres",
             "Las Mendozas",
             "Llano Bonito",
             "Locería",
@@ -144,6 +146,7 @@
             "Rodman",
             "Sabanitas",
             "Sahary",
+            "San Bernardino",
             "Santa Cruz",
             "Santa Marta",
             "Santiago",
@@ -155,9 +158,11 @@
             "Urraca",
             "Vacamonte",
             "Vacamonte 2",
+            "Vía Aeropuerto",
             "Vía Argentina",
             "Vía Bolivar",
             "Vía porras",
+            "Vía tocumen",
             "Villa July",
             "Villa la fuente",
             "Vista alegre",
@@ -265,6 +270,55 @@
                 title: "10  Evaluación Puma Teams",
                 description: "Hace un resumen verbal del último curso de puma teams y lo aprendido."
             }
+        ];
+
+        const STATION_AUDIT_QUESTIONS = [
+            {
+                id: 'imagen',
+                label: '1. Imagen',
+                question: '¿La estructura a nivel general es llamativa, se encuentra limpia, segura?',
+                placeholder: 'Observaciones sobre fachada, iluminación, señalización, limpieza y seguridad estructural...'
+            },
+            {
+                id: 'servicio',
+                label: '2. Servicio',
+                question: '¿Los pisteros son amables, ágiles, tienen buena actitud y tratan de conectar con el cliente?',
+                placeholder: 'Observaciones sobre calidez, rapidez en pista, actitud y conexión genuina con los clientes...'
+            },
+            {
+                id: 'operacion',
+                label: '3. Operación',
+                question: '¿Los sistemas de Flota, Pris, puntos del banco, internet están funcionando bien en la estación?',
+                placeholder: 'Fallas reportadas, lentitud, caídas de red o brechas operativas en sistemas de cobro/puntos...'
+            }
+        ];
+
+        const SUPER7_AUDIT_QUESTIONS = [
+            {
+                id: 's7_tienda',
+                label: '01 · Tienda',
+                question: '¿La tienda se encuentra limpia, ordenada, sin espacios vacíos?',
+                placeholder: 'Observaciones sobre orden de góndolas, pisos, frentes de exhibición y espacios vacíos...'
+            },
+            {
+                id: 's7_equipo',
+                label: '02 · Equipo',
+                question: '¿Los colaboradores andan con uniforme completo, son amables y tienen buena actitud?',
+                placeholder: 'Observaciones sobre uniforme Super 7, disposición, trato y actitud del equipo de tienda...'
+            },
+            {
+                id: 's7_exhibicion',
+                label: '03 · Exhibición y Frescura',
+                question: '¿Los productos exhibidos tienen una buena presentación se ven frescos y apetitosos?',
+                placeholder: 'Observaciones sobre alimentos preparados, vitrinas, fechas/apariencia y atractivo visual...'
+            }
+        ];
+
+        const RATING_SCALE_1_TO_4 = [
+            { val: 1, label: "Necesita", color: "bg-[#d90429] text-white border-[#d90429]" },
+            { val: 2, label: "Desarrollo", color: "bg-[#f59e0b] text-white border-[#f59e0b]" },
+            { val: 3, label: "Competente", color: "bg-[#10b981] text-white border-[#10b981]" },
+            { val: 4, label: "Excelente", color: "bg-[#007a3d] text-white border-[#007a3d]" }
         ];
 
         const getRatingLevelConfig = (percentage) => {
@@ -474,6 +528,56 @@
             );
         }
 
+        // Bloque reutilizable de pregunta con calificación 1 a 4 y espacio de observación
+        function AuditQuestionBlock({ item, score, note, onScoreChange, onNoteChange, accentRing = 'focus:ring-pumaGreen' }) {
+            return (
+                <div className="bg-slate-50/80 border border-slate-200/90 rounded-2xl p-4 space-y-3">
+                    <div>
+                        <div className="text-xs font-extrabold uppercase tracking-wider text-pumaGreen mb-0.5">
+                            {item.label}
+                        </div>
+                        <p className="text-sm font-bold text-slate-800 leading-snug">
+                            {item.question}
+                        </p>
+                    </div>
+
+                    <div className="grid grid-cols-4 gap-2">
+                        {RATING_SCALE_1_TO_4.map((btn) => {
+                            const isSelected = score === btn.val;
+                            return (
+                                <button
+                                    key={btn.val}
+                                    type="button"
+                                    onClick={() => onScoreChange(btn.val)}
+                                    className={`py-2 px-1 rounded-xl border text-center transition-all ${
+                                        isSelected
+                                            ? `${btn.color} font-bold shadow-sm`
+                                            : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300 font-medium'
+                                    }`}
+                                >
+                                    <div className="text-sm md:text-base font-black leading-tight">{btn.val}</div>
+                                    <div className="text-[9px] leading-tight opacity-90 mt-0.5">{btn.label}</div>
+                                </button>
+                            );
+                        })}
+                    </div>
+
+                    <div>
+                        <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                            Observación / Brecha detectada
+                        </label>
+                        <textarea
+                            rows="2"
+                            placeholder={item.placeholder}
+                            value={note || ''}
+                            onChange={(e) => onNoteChange(e.target.value)}
+                            className={`w-full px-3 py-2 text-xs bg-white rounded-xl border border-slate-200 focus:outline-none focus:ring-2 ${accentRing} transition`}
+                        ></textarea>
+                    </div>
+                </div>
+            );
+        }
+
         // Componente de Lienzo de Firma Táctil
         function SignaturePad({ onSave }) {
             const canvasRef = useRef(null);
@@ -583,9 +687,10 @@
             ]);
 
             const [stationObs, setStationObs] = useState({
-                general: '',
-                maintenance: '',
-                security: '',
+                auditScores: {},
+                auditNotes: {},
+                super7Scores: {},
+                super7Notes: {},
                 managerSignerName: '',
                 coachSignature: null,
                 managerSignature: null
@@ -626,6 +731,34 @@
 
             const handleNotesChange = (staffId, coachNotes) => {
                 setStaffList(staffList.map(s => s.id === staffId ? { ...s, coachNotes } : s));
+            };
+
+            const handleAuditScore = (questionId, val) => {
+                setStationObs((prev) => ({
+                    ...prev,
+                    auditScores: { ...prev.auditScores, [questionId]: val }
+                }));
+            };
+
+            const handleAuditNote = (questionId, text) => {
+                setStationObs((prev) => ({
+                    ...prev,
+                    auditNotes: { ...prev.auditNotes, [questionId]: text }
+                }));
+            };
+
+            const handleSuper7Score = (questionId, val) => {
+                setStationObs((prev) => ({
+                    ...prev,
+                    super7Scores: { ...prev.super7Scores, [questionId]: val }
+                }));
+            };
+
+            const handleSuper7Note = (questionId, text) => {
+                setStationObs((prev) => ({
+                    ...prev,
+                    super7Notes: { ...prev.super7Notes, [questionId]: text }
+                }));
             };
 
             const calculateStaffStats = (staff) => {
@@ -671,9 +804,6 @@
                 const evaluador = stationData.coachName || "Sin especificar";
                 const supervisor = stationData.supervisorName || "Sin especificar";
                 const fecha = stationData.evaluationDate || "Sin fecha";
-                const obsGral = stationObs.general || "Sin observaciones registradas.";
-                const obsMant = stationObs.maintenance || "Sin observaciones registradas.";
-                const obsSeg = stationObs.security || "Sin observaciones registradas.";
                 const managerSigner = stationObs.managerSignerName || supervisor || "Gerente / Encargado";
 
                 // --- PÁGINA 1 ---
@@ -811,94 +941,132 @@
                 doc.text("PUMA ENERGY  |  SUPER 7", 14, 14);
 
                 doc.setTextColor(30, 30, 30);
-                doc.setFontSize(11);
-                doc.text("OBSERVACIONES, COMPROMISOS Y HALLAZGOS", 14, 32);
+                doc.setFontSize(10.5);
+                doc.text("OBSERVACIONES Y COMPROMISOS POR COLABORADOR", 14, 30);
 
-                startY = 38;
+                startY = 34;
                 doc.setFillColor(240, 240, 240);
-                doc.rect(14, startY, 182, 7, 'F');
-                doc.setFontSize(8);
-                doc.text("Colaborador", 18, startY + 4.5);
-                doc.text("Observaciones y Compromisos del Coach", 65, startY + 4.5);
+                doc.rect(14, startY, 182, 6, 'F');
+                doc.setFontSize(7.5);
+                doc.text("Colaborador", 17, startY + 4);
+                doc.text("Observaciones y Compromisos del Coach", 65, startY + 4);
 
-                startY += 7;
+                startY += 6;
                 doc.setFont("helvetica", "normal");
                 staffList.forEach((s, idx) => {
                     let roleDisplay = s.role === 'AGENTE_TIENDA' ? 'Agente Tienda' : 'Agente Pista';
                     let nom = s.name.trim() || `${roleDisplay} ${idx + 1}`;
                     let obsP = s.coachNotes.trim() || "Sin observaciones registradas.";
                     doc.setFont("helvetica", "bold");
-                    doc.text(`${nom} (${roleDisplay})`, 18, startY + 4);
+                    doc.text(`${nom} (${roleDisplay})`, 17, startY + 4);
                     doc.setFont("helvetica", "normal");
                     doc.text(obsP, 65, startY + 4, { maxWidth: 125 });
-                    startY += 10;
+                    startY += 8;
                 });
 
-                startY += 6;
-                doc.setFont("helvetica", "bold");
-                doc.setFontSize(11);
-                doc.text("OBSERVACIONES GENERALES DE LA ESTACIÓN Y SUPER 7", 14, startY);
-                
-                startY += 6;
-                doc.setFontSize(8.5);
-                doc.text("Observaciones Generales:", 14, startY);
-                doc.setFont("helvetica", "normal");
-                doc.text(obsGral, 14, startY + 4.5, { maxWidth: 182 });
+                startY += 4;
+                if (startY > 220) {
+                    doc.addPage();
+                    startY = 20;
+                }
 
-                startY += 15;
-                doc.setFont("helvetica", "bold");
-                doc.text("Mantenimiento y Estructura:", 14, startY);
-                doc.setFont("helvetica", "normal");
-                doc.text(obsMant, 14, startY + 4.5, { maxWidth: 182 });
-
-                startY += 15;
-                doc.setFont("helvetica", "bold");
-                doc.text("Seguridad e Higiene:", 14, startY);
-                doc.setFont("helvetica", "normal");
-                doc.text(obsSeg, 14, startY + 4.5, { maxWidth: 182 });
-
-                // --- FIRMAS DIGITALES EN EL PDF ---
-                startY += 24;
                 doc.setFont("helvetica", "bold");
                 doc.setFontSize(10);
+                doc.text("AUDITORÍA INTERNA DE ESTACIÓN (1 A 4)", 14, startY);
+                startY += 4;
+
+                STATION_AUDIT_QUESTIONS.forEach((q) => {
+                    if (startY > 250) {
+                        doc.addPage();
+                        startY = 20;
+                    }
+                    const sc = stationObs.auditScores[q.id] || "Sin calificar";
+                    const nt = (stationObs.auditNotes[q.id] || "").trim() || "Sin observación.";
+                    doc.setFont("helvetica", "bold");
+                    doc.setFontSize(7.8);
+                    doc.text(`${q.label} · Calificación: ${sc}/4`, 14, startY + 4);
+                    doc.setFont("helvetica", "normal");
+                    doc.setFontSize(7.3);
+                    doc.text(`${q.question}`, 14, startY + 8, { maxWidth: 182 });
+                    doc.text(`Obs: ${nt}`, 14, startY + 12, { maxWidth: 182 });
+                    startY += 16;
+                });
+
+                startY += 2;
+                if (startY > 235) {
+                    doc.addPage();
+                    startY = 20;
+                }
+
+                doc.setFont("helvetica", "bold");
+                doc.setFontSize(10);
+                doc.text("EXCLUSIVO SUPER 7 (1 A 4)", 14, startY);
+                startY += 4;
+
+                SUPER7_AUDIT_QUESTIONS.forEach((q) => {
+                    if (startY > 250) {
+                        doc.addPage();
+                        startY = 20;
+                    }
+                    const sc = stationObs.super7Scores[q.id] || "Sin calificar";
+                    const nt = (stationObs.super7Notes[q.id] || "").trim() || "Sin observación.";
+                    doc.setFont("helvetica", "bold");
+                    doc.setFontSize(7.8);
+                    doc.text(`${q.label} · Calificación: ${sc}/4`, 14, startY + 4);
+                    doc.setFont("helvetica", "normal");
+                    doc.setFontSize(7.3);
+                    doc.text(`${q.question}`, 14, startY + 8, { maxWidth: 182 });
+                    doc.text(`Obs: ${nt}`, 14, startY + 12, { maxWidth: 182 });
+                    startY += 16;
+                });
+
+                // --- FIRMAS DIGITALES EN EL PDF ---
+                startY += 4;
+                if (startY + 38 > 278) {
+                    doc.addPage();
+                    startY = 20;
+                }
+
+                doc.setFont("helvetica", "bold");
+                doc.setFontSize(9.5);
                 doc.text("FIRMAS DIGITALES DE VALIDACIÓN Y CONFORMIDAD", 14, startY);
 
-                startY += 5;
+                startY += 4;
                 // Caja Capacitador
                 doc.setDrawColor(180, 180, 180);
                 doc.setFillColor(250, 250, 250);
-                doc.roundedRect(14, startY, 88, 34, 2, 2, 'FD');
+                doc.roundedRect(14, startY, 88, 32, 2, 2, 'FD');
                 doc.setFontSize(7);
                 doc.setTextColor(110, 110, 110);
-                doc.text("FIRMA DIGITAL - CAPACITADOR / COACH", 18, startY + 5);
+                doc.text("FIRMA DIGITAL - CAPACITADOR / COACH", 18, startY + 4.5);
                 
                 if (stationObs.coachSignature) {
                     try {
-                        doc.addImage(stationObs.coachSignature, 'PNG', 24, startY + 7, 68, 18);
+                        doc.addImage(stationObs.coachSignature, 'PNG', 24, startY + 6, 68, 17);
                     } catch (e) { }
                 }
                 doc.setFont("helvetica", "bold");
-                doc.setFontSize(8);
+                doc.setFontSize(7.8);
                 doc.setTextColor(30, 30, 30);
-                doc.text(`${evaluador}`, 18, startY + 30);
+                doc.text(`${evaluador}`, 18, startY + 28.5);
 
                 // Caja Encargado
                 doc.setDrawColor(180, 180, 180);
                 doc.setFillColor(250, 250, 250);
-                doc.roundedRect(108, startY, 88, 34, 2, 2, 'FD');
+                doc.roundedRect(108, startY, 88, 32, 2, 2, 'FD');
                 doc.setFontSize(7);
                 doc.setTextColor(110, 110, 110);
-                doc.text("FIRMA DIGITAL - ENCARGADO / GERENTE", 112, startY + 5);
+                doc.text("FIRMA DIGITAL - ENCARGADO / GERENTE", 112, startY + 4.5);
 
                 if (stationObs.managerSignature) {
                     try {
-                        doc.addImage(stationObs.managerSignature, 'PNG', 118, startY + 7, 68, 18);
+                        doc.addImage(stationObs.managerSignature, 'PNG', 118, startY + 6, 68, 17);
                     } catch (e) { }
                 }
                 doc.setFont("helvetica", "bold");
-                doc.setFontSize(8);
+                doc.setFontSize(7.8);
                 doc.setTextColor(30, 30, 30);
-                doc.text(`${managerSigner}`, 112, startY + 30);
+                doc.text(`${managerSigner}`, 112, startY + 28.5);
 
                 doc.setFontSize(7);
                 doc.setTextColor(120, 120, 120);
@@ -1172,45 +1340,62 @@
                             </div>
                         </div>
 
-                        {/* SECTION 3: OBSERVACIONES Y FIRMAS DIGITALES TÁCTILES */}
+                        {/* SECTION 3: AUDITORÍA INTERNA, SUPER 7 Y FIRMAS DIGITALES */}
                         <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden print-card">
                             <div className="p-5 border-b border-slate-100 flex items-start gap-3">
                                 <span className="w-7 h-7 rounded-lg bg-pumaGreen text-white font-bold flex items-center justify-center text-sm shrink-0">3</span>
                                 <div>
-                                    <h2 className="text-lg font-bold text-slate-800 leading-tight">Observaciones de Estación / Tienda y Firmas</h2>
-                                    <p className="text-xs text-slate-500 mt-0.5">Hallazgos generales y firmas digitales táctiles.</p>
+                                    <h2 className="text-lg font-bold text-slate-800 leading-tight">Auditoría Interna de Estación, Super 7 y Firmas</h2>
+                                    <p className="text-xs text-slate-500 mt-0.5">Identificación de brechas (1 a 4), observaciones y firmas táctiles.</p>
                                 </div>
                             </div>
-                            <div className="p-5 space-y-4">
-                                <div>
-                                    <label className="block text-xs font-semibold text-slate-700 mb-1">Observaciones Generales (Pista y Super 7)</label>
-                                    <textarea
-                                        rows="3"
-                                        placeholder="Imagen de la estación, flujo de clientes en tienda, clima laboral..."
-                                        value={stationObs.general}
-                                        onChange={(e) => setStationObs({...stationObs, general: e.target.value})}
-                                        className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-pumaGreen transition"
-                                    ></textarea>
+                            <div className="p-5 space-y-5">
+                                {/* 3 PREGUNTAS CLAVE DE AUDITORÍA INTERNA DE ESTACIÓN */}
+                                <div className="space-y-3">
+                                    <div className="flex items-center justify-between">
+                                        <h3 className="text-xs font-black uppercase tracking-wider text-slate-700">
+                                            Puntos Fuertes y Brechas de la Estación
+                                        </h3>
+                                        <span className="text-[10px] font-bold text-slate-400 uppercase">Escala 1 a 4</span>
+                                    </div>
+
+                                    {STATION_AUDIT_QUESTIONS.map((q) => (
+                                        <AuditQuestionBlock
+                                            key={q.id}
+                                            item={q}
+                                            score={stationObs.auditScores[q.id]}
+                                            note={stationObs.auditNotes[q.id]}
+                                            onScoreChange={(val) => handleAuditScore(q.id, val)}
+                                            onNoteChange={(txt) => handleAuditNote(q.id, txt)}
+                                        />
+                                    ))}
                                 </div>
-                                <div>
-                                    <label className="block text-xs font-semibold text-slate-700 mb-1">Mantenimiento y Estructura</label>
-                                    <textarea
-                                        rows="3"
-                                        placeholder="Estado de dispensadores, iluminación, vitrinas, baños..."
-                                        value={stationObs.maintenance}
-                                        onChange={(e) => setStationObs({...stationObs, maintenance: e.target.value})}
-                                        className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-pumaGreen transition"
-                                    ></textarea>
-                                </div>
-                                <div>
-                                    <label className="block text-xs font-semibold text-slate-700 mb-1">Seguridad e Higiene</label>
-                                    <textarea
-                                        rows="3"
-                                        placeholder="Extintores, EPP, manipulación de alimentos, limpieza general..."
-                                        value={stationObs.security}
-                                        onChange={(e) => setStationObs({...stationObs, security: e.target.value})}
-                                        className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-pumaGreen transition"
-                                    ></textarea>
+
+                                {/* BLOQUE EXCLUSIVO SUPER 7 */}
+                                <div className="pt-4 border-t border-amber-200/80 space-y-3">
+                                    <div className="bg-amber-50 border border-amber-200 rounded-xl px-3.5 py-2.5 flex items-center justify-between">
+                                        <div className="flex items-center gap-2">
+                                            <span className="w-6 h-6 rounded-lg bg-amber-900 text-amber-300 flex items-center justify-center text-xs">
+                                                <i className="fa-solid fa-store"></i>
+                                            </span>
+                                            <h3 className="text-xs font-black uppercase tracking-wider text-amber-950">
+                                                Exclusivo para Super 7
+                                            </h3>
+                                        </div>
+                                        <span className="text-[10px] font-bold text-amber-800 uppercase">Escala 1 a 4</span>
+                                    </div>
+
+                                    {SUPER7_AUDIT_QUESTIONS.map((q) => (
+                                        <AuditQuestionBlock
+                                            key={q.id}
+                                            item={q}
+                                            score={stationObs.super7Scores[q.id]}
+                                            note={stationObs.super7Notes[q.id]}
+                                            onScoreChange={(val) => handleSuper7Score(q.id, val)}
+                                            onNoteChange={(txt) => handleSuper7Note(q.id, txt)}
+                                            accentRing="focus:ring-amber-700"
+                                        />
+                                    ))}
                                 </div>
 
                                 <div className="pt-2 border-t border-slate-100">
