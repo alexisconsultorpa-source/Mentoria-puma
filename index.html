@@ -321,6 +321,12 @@
             { val: 4, label: "Excelente", color: "bg-[#007a3d] text-white border-[#007a3d]" }
         ];
 
+        const NA_BUTTON = {
+            val: 'NA',
+            label: "No Aplica",
+            color: "bg-slate-700 text-white border-slate-700"
+        };
+
         const getRatingLevelConfig = (percentage) => {
             if (percentage === 100) {
                 return {
@@ -528,8 +534,10 @@
             );
         }
 
-        // Bloque reutilizable de pregunta con calificación 1 a 4 y espacio de observación
-        function AuditQuestionBlock({ item, score, note, onScoreChange, onNoteChange, accentRing = 'focus:ring-pumaGreen' }) {
+        // Bloque reutilizable de pregunta con calificación 1 a 4 (y opción No Aplica cuando corresponde) + observación
+        function AuditQuestionBlock({ item, score, note, onScoreChange, onNoteChange, allowNA = false, accentRing = 'focus:ring-pumaGreen' }) {
+            const buttons = allowNA ? [...RATING_SCALE_1_TO_4, NA_BUTTON] : RATING_SCALE_1_TO_4;
+
             return (
                 <div className="bg-slate-50/80 border border-slate-200/90 rounded-2xl p-4 space-y-3">
                     <div>
@@ -541,12 +549,12 @@
                         </p>
                     </div>
 
-                    <div className="grid grid-cols-4 gap-2">
-                        {RATING_SCALE_1_TO_4.map((btn) => {
+                    <div className={`grid ${allowNA ? 'grid-cols-5 gap-1.5' : 'grid-cols-4 gap-2'}`}>
+                        {buttons.map((btn) => {
                             const isSelected = score === btn.val;
                             return (
                                 <button
-                                    key={btn.val}
+                                    key={String(btn.val)}
                                     type="button"
                                     onClick={() => onScoreChange(btn.val)}
                                     className={`py-2 px-1 rounded-xl border text-center transition-all ${
@@ -556,7 +564,7 @@
                                     }`}
                                 >
                                     <div className="text-sm md:text-base font-black leading-tight">{btn.val}</div>
-                                    <div className="text-[9px] leading-tight opacity-90 mt-0.5">{btn.label}</div>
+                                    <div className="text-[8px] md:text-[9px] leading-tight opacity-90 mt-0.5">{btn.label}</div>
                                 </button>
                             );
                         })}
@@ -1000,7 +1008,7 @@
 
                 doc.setFont("helvetica", "bold");
                 doc.setFontSize(10);
-                doc.text("EXCLUSIVO SUPER 7 (1 A 4)", 14, startY);
+                doc.text("EXCLUSIVO SUPER 7 (1 A 4 / N/A)", 14, startY);
                 startY += 4;
 
                 SUPER7_AUDIT_QUESTIONS.forEach((q) => {
@@ -1008,11 +1016,12 @@
                         doc.addPage();
                         startY = 20;
                     }
-                    const sc = stationObs.super7Scores[q.id] || "Sin calificar";
+                    const rawScore = stationObs.super7Scores[q.id];
+                    const scText = rawScore === 'NA' ? 'N/A (No Aplica)' : (rawScore ? `${rawScore}/4` : 'Sin calificar');
                     const nt = (stationObs.super7Notes[q.id] || "").trim() || "Sin observación.";
                     doc.setFont("helvetica", "bold");
                     doc.setFontSize(7.8);
-                    doc.text(`${q.label} · Calificación: ${sc}/4`, 14, startY + 4);
+                    doc.text(`${q.label} · Calificación: ${scText}`, 14, startY + 4);
                     doc.setFont("helvetica", "normal");
                     doc.setFontSize(7.3);
                     doc.text(`${q.question}`, 14, startY + 8, { maxWidth: 182 });
@@ -1382,7 +1391,7 @@
                                                 Exclusivo para Super 7
                                             </h3>
                                         </div>
-                                        <span className="text-[10px] font-bold text-amber-800 uppercase">Escala 1 a 4</span>
+                                        <span className="text-[10px] font-bold text-amber-800 uppercase">1 a 4 / N/A</span>
                                     </div>
 
                                     {SUPER7_AUDIT_QUESTIONS.map((q) => (
@@ -1393,6 +1402,7 @@
                                             note={stationObs.super7Notes[q.id]}
                                             onScoreChange={(val) => handleSuper7Score(q.id, val)}
                                             onNoteChange={(txt) => handleSuper7Note(q.id, txt)}
+                                            allowNA={true}
                                             accentRing="focus:ring-amber-700"
                                         />
                                     ))}
