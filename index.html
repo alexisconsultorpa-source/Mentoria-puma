@@ -325,13 +325,6 @@
                 setQuery(value || '');
             }, [value]);
 
-            const normalize = (str) =>
-                str
-                    .normalize('NFD')
-                    .replace(/[\u0300-\u036f]/g, '')
-                    .toLowerCase()
-                    .trim();
-
             useEffect(() => {
                 const handleClickOutside = (event) => {
                     if (containerRef.current && !containerRef.current.contains(event.target)) {
@@ -358,6 +351,13 @@
                 document.addEventListener('mousedown', handleClickOutside);
                 return () => document.removeEventListener('mousedown', handleClickOutside);
             }, [options, onChange, value]);
+
+            const normalize = (str) =>
+                str
+                    .normalize('NFD')
+                    .replace(/[\u0300-\u036f]/g, '')
+                    .toLowerCase()
+                    .trim();
 
             const filteredOptions = options.filter((opt) =>
                 normalize(opt).includes(normalize(query))
