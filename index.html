@@ -87,7 +87,6 @@
             "Atlas",
             "Autopista",
             "Bethania",
-            "Brisas del golf",
             "Bugaba",
             "Burunga",
             "Capira",
@@ -104,10 +103,10 @@
             "Curundu",
             "Dana",
             "David Central",
+            "David Vía Aeropuerto",
             "Dorada Parck",
             "Eddi",
             "El bosque",
-            "El dorado",
             "El coco",
             "El Roble",
             "Espave",
@@ -124,7 +123,6 @@
             "La mitra",
             "La riviera",
             "Las américas",
-            "Las cumbres",
             "Las Mendozas",
             "Llano Bonito",
             "Locería",
@@ -146,7 +144,6 @@
             "Rodman",
             "Sabanitas",
             "Sahary",
-            "San Bernardino",
             "Santa Cruz",
             "Santa Marta",
             "Santiago",
@@ -158,11 +155,9 @@
             "Urraca",
             "Vacamonte",
             "Vacamonte 2",
-            "Vía Aeropuerto",
             "Vía Argentina",
             "Vía Bolivar",
             "Vía porras",
-            "Vía tocumen",
             "Villa July",
             "Villa la fuente",
             "Vista alegre",
@@ -330,6 +325,13 @@
                 setQuery(value || '');
             }, [value]);
 
+            const normalize = (str) =>
+                str
+                    .normalize('NFD')
+                    .replace(/[\u0300-\u036f]/g, '')
+                    .toLowerCase()
+                    .trim();
+
             useEffect(() => {
                 const handleClickOutside = (event) => {
                     if (containerRef.current && !containerRef.current.contains(event.target)) {
@@ -356,13 +358,6 @@
                 document.addEventListener('mousedown', handleClickOutside);
                 return () => document.removeEventListener('mousedown', handleClickOutside);
             }, [options, onChange, value]);
-
-            const normalize = (str) =>
-                str
-                    .normalize('NFD')
-                    .replace(/[\u0300-\u036f]/g, '')
-                    .toLowerCase()
-                    .trim();
 
             const filteredOptions = options.filter((opt) =>
                 normalize(opt).includes(normalize(query))
