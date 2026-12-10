@@ -390,6 +390,13 @@
             const queryRef = useRef(query);
             queryRef.current = query;
 
+            const normalize = (str) =>
+                str
+                    .normalize('NFD')
+                    .replace(/[\u0300-\u036f]/g, '')
+                    .toLowerCase()
+                    .trim();
+
             useEffect(() => {
                 setQuery(value || '');
             }, [value]);
@@ -420,13 +427,6 @@
                 document.addEventListener('mousedown', handleClickOutside);
                 return () => document.removeEventListener('mousedown', handleClickOutside);
             }, [options, onChange, value]);
-
-            const normalize = (str) =>
-                str
-                    .normalize('NFD')
-                    .replace(/[\u0300-\u036f]/g, '')
-                    .toLowerCase()
-                    .trim();
 
             const filteredOptions = options.filter((opt) =>
                 normalize(opt).includes(normalize(query))
@@ -706,7 +706,7 @@
             const [stationObs, setStationObs] = useState({
                 auditScores: {},
                 auditNotes: {},
-                aplicaSuper7: null, // 'SI' | 'NO' | null
+                aplicaSuper7: null,
                 super7Scores: {},
                 super7Notes: {},
                 recipientName: '',
@@ -1018,7 +1018,6 @@
                     startY += 16;
                 });
 
-                // Solo incluir preguntas de Super 7 en el PDF si Aplica Super 7 es "SI"
                 if (stationObs.aplicaSuper7 === 'SI') {
                     startY += 2;
                     if (startY > 235) {
