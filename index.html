@@ -298,7 +298,7 @@
                 id: 'incidentes_seguridad',
                 label: '4. Incidentes de Seguridad',
                 question: '¿Se detectaron incidentes de seguridad en pista o estación?',
-                placeholder: 'Detalle de incidentes de seguridad detectados, condiciones o actos inseguros...'
+                placeholder: 'Observaciones sobre incidentes de seguridad detectados, condiciones o actos inseguros...'
             }
         ];
 
@@ -389,6 +389,13 @@
             const queryRef = useRef(query);
             queryRef.current = query;
 
+            const normalize = (str) =>
+                str
+                    .normalize('NFD')
+                    .replace(/[\u0300-\u036f]/g, '')
+                    .toLowerCase()
+                    .trim();
+
             useEffect(() => {
                 setQuery(value || '');
             }, [value]);
@@ -419,13 +426,6 @@
                 document.addEventListener('mousedown', handleClickOutside);
                 return () => document.removeEventListener('mousedown', handleClickOutside);
             }, [options, onChange, value]);
-
-            const normalize = (str) =>
-                str
-                    .normalize('NFD')
-                    .replace(/[\u0300-\u036f]/g, '')
-                    .toLowerCase()
-                    .trim();
 
             const filteredOptions = options.filter((opt) =>
                 normalize(opt).includes(normalize(query))
@@ -556,7 +556,7 @@
                         </p>
                     </div>
 
-                    <div className={`grid ${allowNA ? 'grid-cols-5 gap-1.5' : 'grid-cols-4 gap-2'}`}>
+                    <div className={allowNA ? 'grid grid-cols-5 gap-1.5' : 'grid-cols-4 gap-2'}>
                         {buttons.map((btn) => {
                             const isSelected = score === btn.val;
                             return (
@@ -763,14 +763,12 @@
             };
 
             const handleAplicaSuper7Change = (val) => {
-                setStationObs((prev) => {
-                    const updated = { ...prev, aplicaSuper7: val };
-                    if (val === 'NO') {
-                        updated.super7Scores = {};
-                        updated.super7Notes = {};
-                    }
-                    return updated;
-                });
+                setStationObs((prev) => ({
+                    ...prev,
+                    aplicaSuper7: val,
+                    super7Scores: val === 'NO' ? {} : prev.super7Scores,
+                    super7Notes: val === 'NO' ? {} : prev.super7Notes
+                }));
             };
 
             const handleSuper7Score = (questionId, val) => {
