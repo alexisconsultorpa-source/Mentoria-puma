@@ -275,6 +275,13 @@
             }
         ];
 
+        const STATION_SAFETY_QUESTION = {
+            id: 'seguridad_estacion',
+            label: 'Seguridad en la Estación',
+            question: '¿Se destacó algún incidente de seguridad en la estación?',
+            placeholder: 'Detalle si hubo o no incidentes de seguridad, condiciones observadas o acciones tomadas...'
+        };
+
         const STATION_AUDIT_QUESTIONS = [
             {
                 id: 'imagen',
@@ -322,6 +329,13 @@
             { val: 2, label: "Desarrollo", color: "bg-[#f59e0b] text-white border-[#f59e0b]" },
             { val: 3, label: "Competente", color: "bg-[#10b981] text-white border-[#10b981]" },
             { val: 4, label: "Excelente", color: "bg-[#007a3d] text-white border-[#007a3d]" }
+        ];
+
+        const SAFETY_SCALE_1_TO_4 = [
+            { val: 1, label: "Incidente grave", color: "bg-[#d90429] text-white border-[#d90429]" },
+            { val: 2, label: "Incidente menor", color: "bg-[#f59e0b] text-white border-[#f59e0b]" },
+            { val: 3, label: "Observación", color: "bg-[#10b981] text-white border-[#10b981]" },
+            { val: 4, label: "Sin incidentes", color: "bg-[#007a3d] text-white border-[#007a3d]" }
         ];
 
         const NA_BUTTON = {
@@ -538,8 +552,9 @@
         }
 
         // Bloque reutilizable de pregunta con calificación 1 a 4 (y opción No Aplica cuando corresponde) + observación
-        function AuditQuestionBlock({ item, score, note, onScoreChange, onNoteChange, allowNA = false, accentRing = 'focus:ring-pumaGreen' }) {
-            const buttons = allowNA ? [...RATING_SCALE_1_TO_4, NA_BUTTON] : RATING_SCALE_1_TO_4;
+        function AuditQuestionBlock({ item, score, note, onScoreChange, onNoteChange, allowNA = false, customScale = null, accentRing = 'focus:ring-pumaGreen' }) {
+            const baseScale = customScale || RATING_SCALE_1_TO_4;
+            const buttons = allowNA ? [...baseScale, NA_BUTTON] : baseScale;
 
             return (
                 <div className="bg-slate-50/80 border border-slate-200/90 rounded-2xl p-4 space-y-3">
@@ -698,6 +713,8 @@
             ]);
 
             const [stationObs, setStationObs] = useState({
+                safetyScore: null,
+                safetyNote: '',
                 auditScores: {},
                 auditNotes: {},
                 super7Scores: {},
@@ -742,6 +759,20 @@
 
             const handleNotesChange = (staffId, coachNotes) => {
                 setStaffList(staffList.map(s => s.id === staffId ? { ...s, coachNotes } : s));
+            };
+
+            const handleSafetyScore = (val) => {
+                setStationObs((prev) => ({
+                    ...prev,
+                    safetyScore: val
+                }));
+            };
+
+            const handleSafetyNote = (text) => {
+                setStationObs((prev) => ({
+                    ...prev,
+                    safetyNote: text
+                }));
             };
 
             const handleAuditScore = (questionId, val) => {
@@ -976,6 +1007,32 @@
                 });
 
                 startY += 4;
+                if (startY > 220) {
+                    doc.addPage();
+                    startY = 20;
+                }
+
+                doc.setFont("helvetica", "bold");
+                doc.setFontSize(10);
+                doc.text("SEGURIDAD EN LA ESTACIÓN (1 A 4 · 4 = SIN INCIDENTES)", 14, startY);
+                startY += 4;
+
+                if (startY > 250) {
+                    doc.addPage();
+                    startY = 20;
+                }
+
+                const safSc = stationObs.safetyScore ? `${stationObs.safetyScore}/4` : "Sin calificar";
+                const safNt = (stationObs.safetyNote || "").trim() || "Sin observación.";
+                doc.setFont("helvetica", "bold");
+                doc.setFontSize(7.8);
+                doc.text(`${STATION_SAFETY_QUESTION.label} · Calificación: ${safSc}`, 14, startY + 4);
+                doc.setFont("helvetica", "normal");
+                doc.setFontSize(7.3);
+                doc.text(`${STATION_SAFETY_QUESTION.question}`, 14, startY + 8, { maxWidth: 182 });
+                doc.text(`Obs: ${safNt}`, 14, startY + 12, { maxWidth: 182 });
+                startY += 18;
+
                 if (startY > 220) {
                     doc.addPage();
                     startY = 20;
@@ -1362,8 +1419,27 @@
                                 </div>
                             </div>
                             <div className="p-5 space-y-5">
-                                {/* 3 PREGUNTAS CLAVE DE AUDITORÍA INTERNA DE ESTACIÓN */}
+                                {/* SEGURIDAD EN LA ESTACIÓN */}
                                 <div className="space-y-3">
+                                    <div className="flex items-center justify-between">
+                                        <h3 className="text-xs font-black uppercase tracking-wider text-slate-700">
+                                            Seguridad en la Estación
+                                        </h3>
+                                        <span className="text-[10px] font-bold text-slate-400 uppercase">1 a 4 · 4 = Sin incidentes</span>
+                                    </div>
+
+                                    <AuditQuestionBlock
+                                        item={STATION_SAFETY_QUESTION}
+                                        score={stationObs.safetyScore}
+                                        note={stationObs.safetyNote}
+                                        onScoreChange={handleSafetyScore}
+                                        onNoteChange={handleSafetyNote}
+                                        customScale={SAFETY_SCALE_1_TO_4}
+                                    />
+                                </div>
+
+                                {/* 3 PREGUNTAS CLAVE DE AUDITORÍA INTERNA DE ESTACIÓN */}
+                                <div className="pt-4 border-t border-slate-100 space-y-3">
                                     <div className="flex items-center justify-between">
                                         <h3 className="text-xs font-black uppercase tracking-wider text-slate-700">
                                             Puntos Fuertes y Brechas de la Estación
