@@ -10,7 +10,7 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- React & ReactDOM CDNs -->
     <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
-    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react.production.min.js" crossorigin></script>
     <!-- Babel CDN for JSX parsing in browser -->
     <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
     <!-- jsPDF for PDF generation -->
@@ -144,6 +144,7 @@
             "Perejil",
             "Plaza el sol",
             "Porta Norte",
+            "Rio sereno",
             "Rodman",
             "Sabanitas",
             "Sahary",
@@ -292,6 +293,12 @@
                 label: '3. Operación',
                 question: '¿Los sistemas de Flota, Pris, puntos del banco, internet están funcionando bien en la estación?',
                 placeholder: 'Fallas reportadas, lentitud, caídas de red o brechas operativas en sistemas de cobro/puntos...'
+            },
+            {
+                id: 'incidentes_seguridad',
+                label: '4. Incidentes de Seguridad',
+                question: 'Incidentes de seguridad detectados en pista o estación.',
+                placeholder: 'Detalle de incidentes, condiciones inseguras, actos inseguros o hallazgos de seguridad en pista...'
             }
         ];
 
@@ -699,6 +706,7 @@
             const [stationObs, setStationObs] = useState({
                 auditScores: {},
                 auditNotes: {},
+                aplicaSuper7: null, // 'SI' | 'NO' | null
                 super7Scores: {},
                 super7Notes: {},
                 recipientName: '',
@@ -754,6 +762,14 @@
                 setStationObs((prev) => ({
                     ...prev,
                     auditNotes: { ...prev.auditNotes, [questionId]: text }
+                }));
+            };
+
+            const handleAplicaSuper7Change = (val) => {
+                setStationObs((prev) => ({
+                    ...prev,
+                    aplicaSuper7: val,
+                    ...(val === 'NO' ? { super7Scores: {}, super7Notes: {} } : {})
                 }));
             };
 
@@ -1002,34 +1018,37 @@
                     startY += 16;
                 });
 
-                startY += 2;
-                if (startY > 235) {
-                    doc.addPage();
-                    startY = 20;
-                }
-
-                doc.setFont("helvetica", "bold");
-                doc.setFontSize(10);
-                doc.text("EXCLUSIVO SUPER 7 (1 A 4 / N/A)", 14, startY);
-                startY += 4;
-
-                SUPER7_AUDIT_QUESTIONS.forEach((q) => {
-                    if (startY > 250) {
+                // Solo incluir preguntas de Super 7 en el PDF si Aplica Super 7 es "SI"
+                if (stationObs.aplicaSuper7 === 'SI') {
+                    startY += 2;
+                    if (startY > 235) {
                         doc.addPage();
                         startY = 20;
                     }
-                    const rawScore = stationObs.super7Scores[q.id];
-                    const scText = rawScore === 'NA' ? 'N/A (No Aplica)' : (rawScore ? `${rawScore}/4` : 'Sin calificar');
-                    const nt = (stationObs.super7Notes[q.id] || "").trim() || "Sin observación.";
+
                     doc.setFont("helvetica", "bold");
-                    doc.setFontSize(7.8);
-                    doc.text(`${q.label} · Calificación: ${scText}`, 14, startY + 4);
-                    doc.setFont("helvetica", "normal");
-                    doc.setFontSize(7.3);
-                    doc.text(`${q.question}`, 14, startY + 8, { maxWidth: 182 });
-                    doc.text(`Obs: ${nt}`, 14, startY + 12, { maxWidth: 182 });
-                    startY += 16;
-                });
+                    doc.setFontSize(10);
+                    doc.text("APLICA SUPER 7: SÍ (1 A 4 / N/A)", 14, startY);
+                    startY += 4;
+
+                    SUPER7_AUDIT_QUESTIONS.forEach((q) => {
+                        if (startY > 250) {
+                            doc.addPage();
+                            startY = 20;
+                        }
+                        const rawScore = stationObs.super7Scores[q.id];
+                        const scText = rawScore === 'NA' ? 'N/A (No Aplica)' : (rawScore ? `${rawScore}/4` : 'Sin calificar');
+                        const nt = (stationObs.super7Notes[q.id] || "").trim() || "Sin observación.";
+                        doc.setFont("helvetica", "bold");
+                        doc.setFontSize(7.8);
+                        doc.text(`${q.label} · Calificación: ${scText}`, 14, startY + 4);
+                        doc.setFont("helvetica", "normal");
+                        doc.setFontSize(7.3);
+                        doc.text(`${q.question}`, 14, startY + 8, { maxWidth: 182 });
+                        doc.text(`Obs: ${nt}`, 14, startY + 12, { maxWidth: 182 });
+                        startY += 16;
+                    });
+                }
 
                 // --- FIRMAS DIGITALES EN EL PDF ---
                 startY += 4;
@@ -1361,11 +1380,11 @@
                                 </div>
                             </div>
                             <div className="p-5 space-y-5">
-                                {/* 3 PREGUNTAS CLAVE DE AUDITORÍA INTERNA DE ESTACIÓN */}
+                                {/* PREGUNTAS DE AUDITORÍA INTERNA DE ESTACIÓN (INCLUYENDO INCIDENTES DE SEGURIDAD) */}
                                 <div className="space-y-3">
                                     <div className="flex items-center justify-between">
                                         <h3 className="text-xs font-black uppercase tracking-wider text-slate-700">
-                                            Puntos Fuertes y Brechas de la Estación
+                                            Puntos Fuertes, Brechas y Seguridad en Pista
                                         </h3>
                                         <span className="text-[10px] font-bold text-slate-400 uppercase">Escala 1 a 4</span>
                                     </div>
@@ -1382,32 +1401,65 @@
                                     ))}
                                 </div>
 
-                                {/* BLOQUE EXCLUSIVO SUPER 7 */}
+                                {/* BLOQUE APLICA SUPER 7 (SÍ / NO) */}
                                 <div className="pt-4 border-t border-amber-200/80 space-y-3">
-                                    <div className="bg-amber-50 border border-amber-200 rounded-xl px-3.5 py-2.5 flex items-center justify-between">
-                                        <div className="flex items-center gap-2">
-                                            <span className="w-6 h-6 rounded-lg bg-amber-900 text-amber-300 flex items-center justify-center text-xs">
-                                                <i className="fa-solid fa-store"></i>
-                                            </span>
-                                            <h3 className="text-xs font-black uppercase tracking-wider text-amber-950">
-                                                Exclusivo para Super 7
-                                            </h3>
+                                    <div className="bg-amber-50 border border-amber-200 rounded-2xl p-3.5 space-y-3">
+                                        <div className="flex items-center justify-between gap-2">
+                                            <div className="flex items-center gap-2">
+                                                <span className="w-6 h-6 rounded-lg bg-amber-900 text-amber-300 flex items-center justify-center text-xs shrink-0">
+                                                    <i className="fa-solid fa-store"></i>
+                                                </span>
+                                                <h3 className="text-xs font-black uppercase tracking-wider text-amber-950">
+                                                    Aplica Super 7
+                                                </h3>
+                                            </div>
+                                            <span className="text-[10px] font-bold text-amber-800 uppercase">Sí / No</span>
                                         </div>
-                                        <span className="text-[10px] font-bold text-amber-800 uppercase">1 a 4 / N/A</span>
+
+                                        <div className="grid grid-cols-2 gap-2.5">
+                                            <button
+                                                type="button"
+                                                onClick={() => handleAplicaSuper7Change('SI')}
+                                                className={`py-2.5 px-3 rounded-xl border text-xs font-extrabold uppercase tracking-wider flex items-center justify-center gap-2 transition-all ${
+                                                    stationObs.aplicaSuper7 === 'SI'
+                                                        ? 'bg-[#007a3d] text-white border-[#007a3d] shadow-sm'
+                                                        : 'bg-white border-amber-200 text-slate-700 hover:border-amber-400'
+                                                }`}
+                                            >
+                                                <i className="fa-solid fa-check"></i>
+                                                Sí
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => handleAplicaSuper7Change('NO')}
+                                                className={`py-2.5 px-3 rounded-xl border text-xs font-extrabold uppercase tracking-wider flex items-center justify-center gap-2 transition-all ${
+                                                    stationObs.aplicaSuper7 === 'NO'
+                                                        ? 'bg-slate-800 text-white border-slate-800 shadow-sm'
+                                                        : 'bg-white border-amber-200 text-slate-700 hover:border-amber-400'
+                                                }`}
+                                            >
+                                                <i className="fa-solid fa-xmark"></i>
+                                                No
+                                            </button>
+                                        </div>
                                     </div>
 
-                                    {SUPER7_AUDIT_QUESTIONS.map((q) => (
-                                        <AuditQuestionBlock
-                                            key={q.id}
-                                            item={q}
-                                            score={stationObs.super7Scores[q.id]}
-                                            note={stationObs.super7Notes[q.id]}
-                                            onScoreChange={(val) => handleSuper7Score(q.id, val)}
-                                            onNoteChange={(txt) => handleSuper7Note(q.id, txt)}
-                                            allowNA={true}
-                                            accentRing="focus:ring-amber-700"
-                                        />
-                                    ))}
+                                    {stationObs.aplicaSuper7 === 'SI' && (
+                                        <div className="space-y-3 pt-1">
+                                            {SUPER7_AUDIT_QUESTIONS.map((q) => (
+                                                <AuditQuestionBlock
+                                                    key={q.id}
+                                                    item={q}
+                                                    score={stationObs.super7Scores[q.id]}
+                                                    note={stationObs.super7Notes[q.id]}
+                                                    onScoreChange={(val) => handleSuper7Score(q.id, val)}
+                                                    onNoteChange={(txt) => handleSuper7Note(q.id, txt)}
+                                                    allowNA={true}
+                                                    accentRing="focus:ring-amber-700"
+                                                />
+                                            ))}
+                                        </div>
+                                    )}
                                 </div>
 
                                 <div className="pt-2 border-t border-slate-100">
