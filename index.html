@@ -712,6 +712,8 @@
                 }
             ]);
 
+            const [showSuper7Section, setShowSuper7Section] = useState(false);
+
             const [stationObs, setStationObs] = useState({
                 safetyScore: null,
                 safetyNote: '',
@@ -1117,27 +1119,29 @@
                     );
                 });
 
-                startY += 3;
-                startY = ensureSpace(startY, 26, "Página 2 de 2");
-                doc.setTextColor(30, 30, 30);
-                doc.setFont("helvetica", "bold");
-                doc.setFontSize(10);
-                doc.text("EXCLUSIVO SUPER 7 (1 A 4 / N/A)", 14, startY);
-                startY += 5;
+                if (showSuper7Section) {
+                    startY += 3;
+                    startY = ensureSpace(startY, 26, "Página 2 de 2");
+                    doc.setTextColor(30, 30, 30);
+                    doc.setFont("helvetica", "bold");
+                    doc.setFontSize(10);
+                    doc.text("EXCLUSIVO SUPER 7 (1 A 4 / N/A)", 14, startY);
+                    startY += 5;
 
-                SUPER7_AUDIT_QUESTIONS.forEach((q) => {
-                    const rawScore = stationObs.super7Scores[q.id];
-                    const scText = rawScore === 'NA' ? 'N/A (No Aplica)' : (rawScore ? `${rawScore}/4` : 'Sin calificar');
-                    const nt = (stationObs.super7Notes[q.id] || "").trim() || "Sin observación.";
-                    startY = renderAuditQuestionPdf(
-                        startY,
-                        q.label,
-                        scText,
-                        q.question,
-                        nt,
-                        "Página 2 de 2"
-                    );
-                });
+                    SUPER7_AUDIT_QUESTIONS.forEach((q) => {
+                        const rawScore = stationObs.super7Scores[q.id];
+                        const scText = rawScore === 'NA' ? 'N/A (No Aplica)' : (rawScore ? `${rawScore}/4` : 'Sin calificar');
+                        const nt = (stationObs.super7Notes[q.id] || "").trim() || "Sin observación.";
+                        startY = renderAuditQuestionPdf(
+                            startY,
+                            q.label,
+                            scText,
+                            q.question,
+                            nt,
+                            "Página 2 de 2"
+                        );
+                    });
+                }
 
                 // --- FIRMAS DIGITALES EN EL PDF ---
                 startY += 5;
@@ -1504,32 +1508,51 @@
                                     ))}
                                 </div>
 
-                                {/* BLOQUE EXCLUSIVO SUPER 7 */}
+                                {/* BLOQUE EXCLUSIVO SUPER 7 (ACTIVABLE AL TOCAR EL BOTÓN) */}
                                 <div className="pt-4 border-t border-amber-200/80 space-y-3">
-                                    <div className="bg-amber-50 border border-amber-200 rounded-xl px-3.5 py-2.5 flex items-center justify-between">
-                                        <div className="flex items-center gap-2">
-                                            <span className="w-6 h-6 rounded-lg bg-amber-900 text-amber-300 flex items-center justify-center text-xs">
-                                                <i className="fa-solid fa-store"></i>
-                                            </span>
-                                            <h3 className="text-xs font-black uppercase tracking-wider text-amber-950">
-                                                Exclusivo para Super 7
-                                            </h3>
-                                        </div>
-                                        <span className="text-[10px] font-bold text-amber-800 uppercase">1 a 4 / N/A</span>
+                                    <div className="flex items-center justify-between gap-2 no-print">
+                                        <button
+                                            type="button"
+                                            onClick={() => setShowSuper7Section((prev) => !prev)}
+                                            className={`w-full py-3 px-3 rounded-xl font-bold text-xs md:text-sm flex items-center justify-center gap-2 transition shadow-sm active:scale-[0.99] ${
+                                                showSuper7Section
+                                                    ? 'bg-slate-200 hover:bg-slate-300 text-slate-800'
+                                                    : 'bg-amber-900 hover:bg-amber-800 text-white'
+                                            }`}
+                                        >
+                                            <i className={`fa-solid ${showSuper7Section ? 'fa-eye-slash' : 'fa-store text-amber-300'}`}></i>
+                                            {showSuper7Section ? 'Ocultar Rúbrica Super 7' : '+ Exclusivo para Super 7'}
+                                        </button>
                                     </div>
 
-                                    {SUPER7_AUDIT_QUESTIONS.map((q) => (
-                                        <AuditQuestionBlock
-                                            key={q.id}
-                                            item={q}
-                                            score={stationObs.super7Scores[q.id]}
-                                            note={stationObs.super7Notes[q.id]}
-                                            onScoreChange={(val) => handleSuper7Score(q.id, val)}
-                                            onNoteChange={(txt) => handleSuper7Note(q.id, txt)}
-                                            allowNA={true}
-                                            accentRing="focus:ring-amber-700"
-                                        />
-                                    ))}
+                                    {showSuper7Section && (
+                                        <div className="space-y-3 pt-1">
+                                            <div className="bg-amber-50 border border-amber-200 rounded-xl px-3.5 py-2.5 flex items-center justify-between">
+                                                <div className="flex items-center gap-2">
+                                                    <span className="w-6 h-6 rounded-lg bg-amber-900 text-amber-300 flex items-center justify-center text-xs">
+                                                        <i className="fa-solid fa-store"></i>
+                                                    </span>
+                                                    <h3 className="text-xs font-black uppercase tracking-wider text-amber-950">
+                                                        Exclusivo para Super 7
+                                                    </h3>
+                                                </div>
+                                                <span className="text-[10px] font-bold text-amber-800 uppercase">1 a 4 / N/A</span>
+                                            </div>
+
+                                            {SUPER7_AUDIT_QUESTIONS.map((q) => (
+                                                <AuditQuestionBlock
+                                                    key={q.id}
+                                                    item={q}
+                                                    score={stationObs.super7Scores[q.id]}
+                                                    note={stationObs.super7Notes[q.id]}
+                                                    onScoreChange={(val) => handleSuper7Score(q.id, val)}
+                                                    onNoteChange={(txt) => handleSuper7Note(q.id, txt)}
+                                                    allowNA={true}
+                                                    accentRing="focus:ring-amber-700"
+                                                />
+                                            ))}
+                                        </div>
+                                    )}
                                 </div>
 
                                 <div className="pt-2 border-t border-slate-100">
