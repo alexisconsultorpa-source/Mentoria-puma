@@ -949,7 +949,7 @@
                 doc.setTextColor(textRGB[0], textRGB[1], textRGB[2]);
                 doc.setFontSize(10);
                 doc.setFont("helvetica", "bold");
-                doc.text(`NIVEL GLOBAL: ${globalRatingConfig.label.toUpperCase()}`, 20, 84);
+                doc.text(`ESTADO DE LA ATENCIÓN: ${globalRatingConfig.label.toUpperCase()}`, 20, 84);
 
                 doc.setFontSize(20);
                 doc.setFont("helvetica", "bold");
@@ -1594,7 +1594,7 @@
 
                                     <div className="inline-block">
                                         <span className={`px-5 py-2 rounded-full text-xs font-black uppercase tracking-wider shadow-sm ${globalRatingConfig.badgeClass}`}>
-                                            NIVEL GLOBAL: {globalRatingConfig.label}
+                                            ESTADO DE LA ATENCIÓN: {globalRatingConfig.label}
                                         </span>
                                     </div>
                                 </div>
