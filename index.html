@@ -839,7 +839,7 @@
             const globalPercentage = totalMaxGlobal > 0 ? Number(((totalObtainedGlobal / totalMaxGlobal) * 100).toFixed(1)) : 0;
             const globalRatingConfig = getRatingLevelConfig(globalPercentage);
 
-            // Generador de PDF con cálculo dinámico de altura y espaciado limpio
+            // Generador de PDF con orden personalizado y paginación dinámica
             const handleGeneratePDF = () => {
                 const { jsPDF } = window.jspdf;
                 const doc = new jsPDF('p', 'mm', 'a4');
@@ -854,7 +854,7 @@
                 const lineHeightSm = 4.2;
                 const lineHeightMd = 4.6;
 
-                const addPageHeader = (pageLabel) => {
+                const addPageHeader = () => {
                     doc.setFillColor(227, 24, 55);
                     doc.rect(0, 0, 210, 22, 'F');
                     doc.setTextColor(255, 255, 255);
@@ -862,27 +862,28 @@
                     doc.setFontSize(10);
                     doc.text("PUMA ENERGY  |  SUPER 7", 14, 14);
                     doc.setFontSize(8.5);
-                    doc.text(pageLabel, 196, 14, { align: "right" });
+                    doc.text("Mentoría Puma", 196, 14, { align: "right" });
                 };
 
-                const addPageFooter = (pageNum, totalPages) => {
-                    doc.setFontSize(7);
-                    doc.setTextColor(120, 120, 120);
-                    doc.text("Escala: 1 = Necesita Mejora | 2 = En desarrollo | 3 = Competente | 4 = Excelente | N/A = No Aplica (no resta al total)", 14, 284);
-                    doc.text("Mentoría Puma · Puma Energy & Super 7", 14, 289);
-                    doc.text(`Página ${pageNum} de ${totalPages}`, 196, 289, { align: "right" });
-                };
-
-                const ensureSpace = (currentY, neededHeight, pageLabel) => {
+                const ensureSpace = (currentY, neededHeight) => {
                     if (currentY + neededHeight > pageBottomLimit) {
                         doc.addPage();
-                        addPageHeader(pageLabel);
+                        addPageHeader();
                         return 29;
                     }
                     return currentY;
                 };
 
-                const renderAuditQuestionPdf = (currentY, labelText, scoreText, questionText, noteText, pageLabel) => {
+                const renderSectionTitle = (currentY, titleText) => {
+                    let y = ensureSpace(currentY, 12);
+                    doc.setTextColor(30, 30, 30);
+                    doc.setFont("helvetica", "bold");
+                    doc.setFontSize(9.8);
+                    doc.text(titleText, 14, y + 3.5);
+                    return y + 7;
+                };
+
+                const renderAuditQuestionPdf = (currentY, labelText, scoreText, questionText, noteText) => {
                     doc.setFont("helvetica", "normal");
                     doc.setFontSize(7.6);
                     const qLines = doc.splitTextToSize(questionText, 180);
@@ -897,7 +898,7 @@
                         nLines.length * lineHeightSm +
                         5.5;
 
-                    let y = ensureSpace(currentY, blockHeight, pageLabel);
+                    let y = ensureSpace(currentY, blockHeight);
 
                     doc.setFont("helvetica", "bold");
                     doc.setFontSize(8.2);
@@ -920,149 +921,119 @@
                     return y;
                 };
 
-                // --- PÁGINA 1 ---
-                addPageHeader("Página 1 de 2");
+                // --- INICIO DEL INFORME ---
+                addPageHeader();
 
+                // 1. Encabezado principal + Datos generales
                 doc.setTextColor(30, 30, 30);
                 doc.setFontSize(13);
                 doc.setFont("helvetica", "bold");
-                doc.text("Mentoría Puma · Ficha de Evaluación Estación y Tienda Super 7", 14, 32);
+                doc.text("Mentoría Puma · Ficha de Evaluación Estación y Tienda Super 7", 14, 31);
 
                 doc.setFontSize(9);
                 doc.setFont("helvetica", "bold");
-                doc.text("DATOS GENERALES DE LA EVALUACIÓN", 14, 41);
+                doc.text("DATOS GENERALES DE LA EVALUACIÓN", 14, 39);
                 doc.setFont("helvetica", "normal");
                 doc.setFontSize(8.5);
-                doc.text(`Estación de Servicio: ${estacion}`, 14, 47);
-                doc.text(`Coach / Evaluador: ${evaluador}`, 14, 52);
-                doc.text(`Supervisor / Encargado: ${supervisor}`, 14, 57);
-                doc.text(`Fecha de Evaluación: ${fecha}`, 14, 62);
+                doc.text(`Estación de Servicio: ${estacion}`, 14, 44.5);
+                doc.text(`Coach / Evaluador: ${evaluador}`, 14, 49.5);
+                doc.text(`Supervisor / Encargado: ${supervisor}`, 14, 54.5);
+                doc.text(`Fecha de Evaluación: ${fecha}`, 14, 59.5);
 
-                doc.setFont("helvetica", "bold");
-                doc.setFontSize(9.5);
-                doc.text("RESULTADO GLOBAL DE LA ESTACIÓN Y TIENDA", 14, 71);
+                let startY = 66;
+
+                // 2. Informe general del Capacitador y auditor
+                startY = renderSectionTitle(startY, "INFORME GENERAL DEL CAPACITADOR Y AUDITOR");
 
                 const bgRGB = globalRatingConfig.pdfBgRGB;
                 const textRGB = globalRatingConfig.pdfTextRGB;
 
+                startY = ensureSpace(startY, 28);
                 doc.setFillColor(bgRGB[0], bgRGB[1], bgRGB[2]);
-                doc.roundedRect(14, 75, 182, 26, 3, 3, 'F');
-                
-                doc.setTextColor(textRGB[0], textRGB[1], textRGB[2]);
-                doc.setFontSize(10);
-                doc.setFont("helvetica", "bold");
-                doc.text(`ESTADO DE LA ATENCIÓN: ${globalRatingConfig.label.toUpperCase()}`, 20, 84);
+                doc.roundedRect(14, startY, 182, 25, 3, 3, 'F');
 
-                doc.setFontSize(20);
+                doc.setTextColor(textRGB[0], textRGB[1], textRGB[2]);
+                doc.setFontSize(9.5);
                 doc.setFont("helvetica", "bold");
-                doc.text(`${globalPercentage}%`, 20, 95);
+                doc.text(`ESTADO DE LA ATENCIÓN: ${globalRatingConfig.label.toUpperCase()}`, 20, startY + 8);
+
+                doc.setFontSize(19);
+                doc.setFont("helvetica", "bold");
+                doc.text(`${globalPercentage}%`, 20, startY + 19);
 
                 doc.setFontSize(8.5);
                 doc.setFont("helvetica", "normal");
-                doc.text(`(${totalObtainedGlobal} de ${totalMaxGlobal} pts posibles - ${evaluatedStaffCount} colaborador(es) evaluado(s))`, 72, 94);
+                doc.text(`(${totalObtainedGlobal} de ${totalMaxGlobal} pts posibles - ${evaluatedStaffCount} colaborador(es) evaluado(s))`, 68, startY + 18);
 
-                doc.setTextColor(30, 30, 30);
-                doc.setFont("helvetica", "bold");
-                doc.setFontSize(9.5);
-                doc.text("RESUMEN DE PERSONAL EVALUADO (AGENTES DE PISTA Y TIENDA)", 14, 109);
+                startY += 30;
 
-                let startY = 113;
-                doc.setFillColor(240, 240, 240);
-                doc.rect(14, startY, 182, 7, 'F');
-                doc.setFont("helvetica", "bold");
-                doc.setFontSize(7.5);
-                doc.text("#", 17, startY + 4.5);
-                doc.text("Rol", 25, startY + 4.5);
-                doc.text("Nombre Colaborador", 55, startY + 4.5);
-                doc.text("Puntaje Obt.", 120, startY + 4.5);
-                doc.text("% Ajustado", 150, startY + 4.5);
-                doc.text("Nivel", 175, startY + 4.5);
+                // 3. Seguridad en la estación
+                startY = renderSectionTitle(startY, "SEGURIDAD EN LA ESTACIÓN");
+                const safSc = stationObs.safetyScore ? `${stationObs.safetyScore}/4` : "Sin calificar";
+                const safNt = (stationObs.safetyNote || "").trim() || "Sin observación.";
+                startY = renderAuditQuestionPdf(
+                    startY,
+                    STATION_SAFETY_QUESTION.label,
+                    safSc,
+                    STATION_SAFETY_QUESTION.question,
+                    safNt
+                );
 
-                startY += 8;
-                doc.setFont("helvetica", "normal");
-                staffList.forEach((s, idx) => {
-                    let stats = calculateStaffStats(s);
-                    let rating = getRatingLevelConfig(stats.percentage);
-                    let roleDisplay = s.role === 'AGENTE_TIENDA' ? 'Agente Tienda' : 'Agente Pista';
-                    let nom = s.name.trim() || `${roleDisplay} ${idx + 1}`;
-
-                    doc.text(`${idx + 1}`, 17, startY + 4);
-                    doc.setFont("helvetica", "bold");
-                    doc.text(roleDisplay, 25, startY + 4);
-                    doc.setFont("helvetica", "normal");
-                    doc.text(nom, 55, startY + 4);
-                    doc.text(`${stats.obtainedSum} / ${stats.maxPossible}`, 120, startY + 4);
-                    doc.text(`${stats.percentage}%`, 150, startY + 4);
-                    doc.text(rating.label, 175, startY + 4);
-                    startY += 7.5;
+                // 4. Resultados de auditoría interna (y Exclusivo Super 7 si está activo)
+                startY = renderSectionTitle(startY, "RESULTADOS DE AUDITORÍA INTERNA");
+                STATION_AUDIT_QUESTIONS.forEach((q) => {
+                    const sc = stationObs.auditScores[q.id] ? `${stationObs.auditScores[q.id]}/4` : "Sin calificar";
+                    const nt = (stationObs.auditNotes[q.id] || "").trim() || "Sin observación.";
+                    startY = renderAuditQuestionPdf(
+                        startY,
+                        q.label,
+                        sc,
+                        q.question,
+                        nt
+                    );
                 });
 
-                startY += 5;
-                doc.setFont("helvetica", "bold");
-                doc.setFontSize(9.5);
-                doc.text("DETALLE DE CALIFICACIONES DE RÚBRICA", 14, startY);
-                startY += 6;
-
-                staffList.forEach((s, idx) => {
-                    let roleDisplay = s.role === 'AGENTE_TIENDA' ? 'Agente Tienda' : 'Agente Pista';
-                    let nom = s.name.trim() || `${roleDisplay} ${idx + 1}`;
-                    let criteriaList = s.role === 'AGENTE_TIENDA' ? TENDERO_CRITERIA : PISTERO_CRITERIA;
-
-                    startY = ensureSpace(startY, 14, "Página 1 de 2");
-                    doc.setFillColor(245, 247, 250);
-                    doc.rect(14, startY, 182, 6.5, 'F');
-                    doc.setFont("helvetica", "bold");
-                    doc.setFontSize(8);
-                    doc.text(`Colaborador #${idx + 1}: ${nom} (${roleDisplay})`, 18, startY + 4.4);
-
-                    startY += 7.5;
-                    doc.setFont("helvetica", "normal");
-                    doc.setFontSize(7.6);
-
-                    criteriaList.forEach(c => {
-                        startY = ensureSpace(startY, 6.5, "Página 1 de 2");
-                        let val = s.scores[c.id];
-                        let displayVal = val === 'NA' ? 'N/A' : (val || '0');
-                        doc.text(`• ${c.title.substring(2).trim()}`, 18, startY + 4, { maxWidth: 160 });
-                        doc.setFont("helvetica", "bold");
-                        doc.text(`${displayVal}`, 185, startY + 4, { align: "right" });
-                        doc.setFont("helvetica", "normal");
-                        startY += 6;
+                if (showSuper7Section) {
+                    startY = renderSectionTitle(startY, "RESULTADOS DE AUDITORÍA INTERNA · EXCLUSIVO SUPER 7");
+                    SUPER7_AUDIT_QUESTIONS.forEach((q) => {
+                        const rawScore = stationObs.super7Scores[q.id];
+                        const scText = rawScore === 'NA' ? 'N/A (No Aplica)' : (rawScore ? `${rawScore}/4` : 'Sin calificar');
+                        const nt = (stationObs.super7Notes[q.id] || "").trim() || "Sin observación.";
+                        startY = renderAuditQuestionPdf(
+                            startY,
+                            q.label,
+                            scText,
+                            q.question,
+                            nt
+                        );
                     });
-                    startY += 3.5;
-                });
+                }
 
-                addPageFooter(1, 2);
+                // 5. Observaciones y compromisos por colaborador
+                startY = renderSectionTitle(startY, "OBSERVACIONES Y COMPROMISOS POR COLABORADOR");
 
-                // --- PÁGINA 2 ---
-                doc.addPage();
-                addPageHeader("Página 2 de 2");
-
-                doc.setTextColor(30, 30, 30);
-                doc.setFont("helvetica", "bold");
-                doc.setFontSize(10.5);
-                doc.text("OBSERVACIONES Y COMPROMISOS POR COLABORADOR", 14, 30);
-
-                startY = 34;
+                startY = ensureSpace(startY, 15);
                 doc.setFillColor(240, 240, 240);
                 doc.rect(14, startY, 182, 6.5, 'F');
+                doc.setFont("helvetica", "bold");
                 doc.setFontSize(7.5);
+                doc.setTextColor(30, 30, 30);
                 doc.text("Colaborador", 17, startY + 4.2);
                 doc.text("Observaciones y Compromisos del Coach", 66, startY + 4.2);
-
                 startY += 8;
+
                 doc.setFont("helvetica", "normal");
                 staffList.forEach((s, idx) => {
-                    let roleDisplay = s.role === 'AGENTE_TIENDA' ? 'Agente Tienda' : 'Agente Pista';
-                    let nom = s.name.trim() || `${roleDisplay} ${idx + 1}`;
-                    let obsP = s.coachNotes.trim() || "Sin observaciones registradas.";
+                    const roleDisplay = s.role === 'AGENTE_TIENDA' ? 'Agente Tienda' : 'Agente Pista';
+                    const nom = s.name.trim() || `${roleDisplay} ${idx + 1}`;
+                    const obsP = s.coachNotes.trim() || "Sin observaciones registradas.";
 
                     doc.setFontSize(7.6);
                     const obsLines = doc.splitTextToSize(obsP, 127);
                     const roleLines = doc.splitTextToSize(`${nom} (${roleDisplay})`, 46);
                     const rowHeight = Math.max(obsLines.length, roleLines.length) * lineHeightMd + 3.5;
 
-                    startY = ensureSpace(startY, rowHeight + 2, "Página 2 de 2");
+                    startY = ensureSpace(startY, rowHeight + 2);
 
                     doc.setFont("helvetica", "bold");
                     doc.setFontSize(7.6);
@@ -1079,88 +1050,94 @@
                     startY += rowHeight + 1.5;
                 });
 
-                startY += 4;
-                startY = ensureSpace(startY, 26, "Página 2 de 2");
-                doc.setTextColor(30, 30, 30);
-                doc.setFont("helvetica", "bold");
-                doc.setFontSize(10);
-                doc.text("SEGURIDAD EN LA ESTACIÓN (1 A 4 · 4 = SIN HALLAZGOS)", 14, startY);
-                startY += 5;
-
-                const safSc = stationObs.safetyScore ? `${stationObs.safetyScore}/4` : "Sin calificar";
-                const safNt = (stationObs.safetyNote || "").trim() || "Sin observación.";
-                startY = renderAuditQuestionPdf(
-                    startY,
-                    STATION_SAFETY_QUESTION.label,
-                    safSc,
-                    STATION_SAFETY_QUESTION.question,
-                    safNt,
-                    "Página 2 de 2"
-                );
-
                 startY += 3;
-                startY = ensureSpace(startY, 26, "Página 2 de 2");
-                doc.setTextColor(30, 30, 30);
-                doc.setFont("helvetica", "bold");
-                doc.setFontSize(10);
-                doc.text("AUDITORÍA INTERNA DE ESTACIÓN (1 A 4)", 14, startY);
-                startY += 5;
 
-                STATION_AUDIT_QUESTIONS.forEach((q) => {
-                    const sc = stationObs.auditScores[q.id] ? `${stationObs.auditScores[q.id]}/4` : "Sin calificar";
-                    const nt = (stationObs.auditNotes[q.id] || "").trim() || "Sin observación.";
-                    startY = renderAuditQuestionPdf(
-                        startY,
-                        q.label,
-                        sc,
-                        q.question,
-                        nt,
-                        "Página 2 de 2"
-                    );
+                // 6. Resumen del personal evaluado
+                startY = renderSectionTitle(startY, "RESUMEN DEL PERSONAL EVALUADO");
+
+                startY = ensureSpace(startY, 16);
+                doc.setFillColor(240, 240, 240);
+                doc.rect(14, startY, 182, 7, 'F');
+                doc.setFont("helvetica", "bold");
+                doc.setFontSize(7.5);
+                doc.setTextColor(30, 30, 30);
+                doc.text("#", 17, startY + 4.5);
+                doc.text("Rol", 25, startY + 4.5);
+                doc.text("Nombre Colaborador", 55, startY + 4.5);
+                doc.text("Puntaje Obt.", 120, startY + 4.5);
+                doc.text("% Ajustado", 150, startY + 4.5);
+                doc.text("Nivel", 175, startY + 4.5);
+                startY += 8;
+
+                staffList.forEach((s, idx) => {
+                    startY = ensureSpace(startY, 8);
+                    const stats = calculateStaffStats(s);
+                    const rating = getRatingLevelConfig(stats.percentage);
+                    const roleDisplay = s.role === 'AGENTE_TIENDA' ? 'Agente Tienda' : 'Agente Pista';
+                    const nom = s.name.trim() || `${roleDisplay} ${idx + 1}`;
+
+                    doc.setFont("helvetica", "normal");
+                    doc.setFontSize(7.6);
+                    doc.setTextColor(30, 30, 30);
+                    doc.text(`${idx + 1}`, 17, startY + 4);
+                    doc.setFont("helvetica", "bold");
+                    doc.text(roleDisplay, 25, startY + 4);
+                    doc.setFont("helvetica", "normal");
+                    doc.text(nom, 55, startY + 4);
+                    doc.text(`${stats.obtainedSum} / ${stats.maxPossible}`, 120, startY + 4);
+                    doc.text(`${stats.percentage}%`, 150, startY + 4);
+                    doc.text(rating.label, 175, startY + 4);
+                    startY += 7.5;
                 });
 
-                if (showSuper7Section) {
-                    startY += 3;
-                    startY = ensureSpace(startY, 26, "Página 2 de 2");
-                    doc.setTextColor(30, 30, 30);
+                startY += 3;
+
+                // 7. Detalles de calificaciones
+                startY = renderSectionTitle(startY, "DETALLES DE CALIFICACIONES");
+
+                staffList.forEach((s, idx) => {
+                    const roleDisplay = s.role === 'AGENTE_TIENDA' ? 'Agente Tienda' : 'Agente Pista';
+                    const nom = s.name.trim() || `${roleDisplay} ${idx + 1}`;
+                    const criteriaList = s.role === 'AGENTE_TIENDA' ? TENDERO_CRITERIA : PISTERO_CRITERIA;
+
+                    startY = ensureSpace(startY, 14);
+                    doc.setFillColor(245, 247, 250);
+                    doc.rect(14, startY, 182, 6.5, 'F');
                     doc.setFont("helvetica", "bold");
-                    doc.setFontSize(10);
-                    doc.text("EXCLUSIVO SUPER 7 (1 A 4 / N/A)", 14, startY);
-                    startY += 5;
+                    doc.setFontSize(8);
+                    doc.setTextColor(30, 30, 30);
+                    doc.text(`Colaborador #${idx + 1}: ${nom} (${roleDisplay})`, 18, startY + 4.4);
 
-                    SUPER7_AUDIT_QUESTIONS.forEach((q) => {
-                        const rawScore = stationObs.super7Scores[q.id];
-                        const scText = rawScore === 'NA' ? 'N/A (No Aplica)' : (rawScore ? `${rawScore}/4` : 'Sin calificar');
-                        const nt = (stationObs.super7Notes[q.id] || "").trim() || "Sin observación.";
-                        startY = renderAuditQuestionPdf(
-                            startY,
-                            q.label,
-                            scText,
-                            q.question,
-                            nt,
-                            "Página 2 de 2"
-                        );
+                    startY += 7.5;
+                    doc.setFont("helvetica", "normal");
+                    doc.setFontSize(7.6);
+
+                    criteriaList.forEach(c => {
+                        startY = ensureSpace(startY, 6.5);
+                        const val = s.scores[c.id];
+                        const displayVal = val === 'NA' ? 'N/A' : (val || '0');
+                        doc.setTextColor(30, 30, 30);
+                        doc.text(`• ${c.title.substring(2).trim()}`, 18, startY + 4, { maxWidth: 160 });
+                        doc.setFont("helvetica", "bold");
+                        doc.text(`${displayVal}`, 185, startY + 4, { align: "right" });
+                        doc.setFont("helvetica", "normal");
+                        startY += 6;
                     });
-                }
+                    startY += 3.5;
+                });
 
-                // --- FIRMAS DIGITALES EN EL PDF ---
-                startY += 5;
-                startY = ensureSpace(startY, 42, "Página 2 de 2");
+                // 8. Firmas digitales
+                startY += 3;
+                startY = renderSectionTitle(startY, "FIRMAS DIGITALES");
+                startY = ensureSpace(startY, 34);
 
-                doc.setTextColor(30, 30, 30);
-                doc.setFont("helvetica", "bold");
-                doc.setFontSize(9.5);
-                doc.text("FIRMAS DIGITALES DE VALIDACIÓN Y CONFORMIDAD", 14, startY);
-
-                startY += 4.5;
-                // Caja Capacitador
                 doc.setDrawColor(180, 180, 180);
                 doc.setFillColor(250, 250, 250);
                 doc.roundedRect(14, startY, 88, 32, 2, 2, 'FD');
                 doc.setFontSize(7);
                 doc.setTextColor(110, 110, 110);
                 doc.text("FIRMA DIGITAL - CAPACITADOR / COACH", 18, startY + 4.5);
-                
+
                 if (stationObs.coachSignature) {
                     try {
                         doc.addImage(stationObs.coachSignature, 'PNG', 24, startY + 6, 68, 17);
@@ -1171,7 +1148,6 @@
                 doc.setTextColor(30, 30, 30);
                 doc.text(`${evaluador}`, 18, startY + 28.5);
 
-                // Caja Quien Recibe el Informe
                 doc.setDrawColor(180, 180, 180);
                 doc.setFillColor(250, 250, 250);
                 doc.roundedRect(108, startY, 88, 32, 2, 2, 'FD');
@@ -1189,7 +1165,17 @@
                 doc.setTextColor(30, 30, 30);
                 doc.text(`${recipientSigner}`, 112, startY + 28.5);
 
-                addPageFooter(2, 2);
+                // Agregar pies de página con numeración dinámica
+                const totalPages = doc.getNumberOfPages();
+                for (let p = 1; p <= totalPages; p++) {
+                    doc.setPage(p);
+                    doc.setFontSize(7);
+                    doc.setFont("helvetica", "normal");
+                    doc.setTextColor(120, 120, 120);
+                    doc.text("Escala: 1 = Necesita Mejora | 2 = En desarrollo | 3 = Competente | 4 = Excelente | N/A = No Aplica (no resta al total)", 14, 284);
+                    doc.text("Mentoría Puma · Puma Energy & Super 7", 14, 289);
+                    doc.text(`Página ${p} de ${totalPages}`, 196, 289, { align: "right" });
+                }
 
                 doc.save(`Reporte_Evaluacion_${estacion.replace(/\s+/g, '_')}.pdf`);
             };
